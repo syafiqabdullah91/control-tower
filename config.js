@@ -2,8 +2,8 @@
 window.LOBBY_CONFIG = {
   // Lobby Feed web app URL that ends in /exec, and the LOBBY_KEY you set in its Script properties.
   // Leave FEED_URL empty to show the built-in demo (local preview only).
-  FEED_URL: '…/exec',
-  FEED_KEY: 'your key',
+  FEED_URL: 'https://script.google.com/macros/s/AKfycbxlN7CBC5hZvhhdDF1jyxrPvX8jQIzn6asOUdkHbm8FbgckTHFe4n6Bu6We7MF1bt30/exec'
+  FEED_KEY: 'Productioncontrollobby',
 
   REFRESH_MIN: 30,          // fetch new status every N minutes (clock and countdowns tick every second)
   RETRY_MIN: 5,             // when a fetch fails, try again after N minutes
