@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Production Control Tower · InspiraPharma Seri Iskandar</title>
+<script>
+  // phones in portrait get the mobile layout (?tv=1 keeps this one)
+  if (!/[?&]tv=1/.test(location.search) && Math.min(screen.width, innerWidth) < 700 && innerHeight > innerWidth)
+    location.replace('mobile.html' + location.search);
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="cards.css">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050f24; --bg2:#0a1d42; --panel:rgba(8,20,48,.74); --line:rgba(255,255,255,.09);
+  --text:#eef3ff; --muted:#93a3c4; --gold:#e6bd57; --gold2:#f6dc93; --teal:#2fd3bd;
+  --run:#3ddc84; --down:#ff6b6b; --check:#ffb648; --done:#e6bd57; --idle:#8a9bbd;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:'Outfit','Segoe UI',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums}
+small{font-size:.55em;color:var(--muted);margin-left:.18em;font-weight:500}
+
+/* ---------- fixed 1920x1080 stage, scaled to any screen ---------- */
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;contain:paint;isolation:isolate;
+  background:radial-gradient(1200px 800px at 15% 0%,#12306b 0%,transparent 60%),
+             radial-gradient(1000px 700px at 100% 100%,#0b3b4a 0%,transparent 60%),
+             linear-gradient(160deg,var(--bg2),var(--bg) 60%)}
+#shift{position:absolute;inset:0;transition:transform 2s var(--ease)}
+.bg-photo{position:absolute;inset:-80px;background:#050f24 center/cover no-repeat;opacity:0;transition:opacity 2.5s;
+  animation:kenburns 60s ease-in-out infinite alternate}
+.bg-photo.on{opacity:1}
+@keyframes kenburns{0%{transform:scale(1.06)}100%{transform:scale(1.12) translate3d(-30px,-14px,0)}}
+.bg-shade{position:absolute;inset:-80px;
+  background:linear-gradient(180deg,rgba(4,12,32,.84) 0%,rgba(5,15,38,.74) 38%,rgba(4,12,32,.9) 72%,rgba(3,9,24,.96) 100%)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:28px;position:relative;overflow:hidden}
+.panel::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(140deg,rgba(255,255,255,.07),transparent 40%)}
+
+/* ---------- header ---------- */
+header{position:absolute;left:56px;right:56px;top:32px;height:96px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:22px}
+.brand .logo{height:80px;padding:12px 26px;border-radius:20px;background:#fff;box-shadow:0 10px 34px rgba(0,0,0,.35)}
+.brand .logo img{height:100%;display:block}
+.brand .divider{width:1px;height:62px;background:rgba(255,255,255,.25)}
+.brand .co{font-size:40px;font-weight:700;letter-spacing:.5px;line-height:1}
+.brand .co b{color:var(--gold);font-weight:700}
+.brand .sub{font-size:20px;color:var(--muted);margin-top:6px;letter-spacing:1.5px;text-transform:uppercase}
+.title{text-align:right}
+.title .t1{font-size:42px;font-weight:800;letter-spacing:5px;line-height:1;
+  background:linear-gradient(90deg,var(--gold2),var(--gold),var(--gold2));background-size:200% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+.title .t2{margin-top:10px;font-size:20px;color:var(--muted);letter-spacing:1px}
+.title .t2 .chip{display:inline-block;padding:3px 14px;border-radius:999px;border:1px solid rgba(230,189,87,.5);color:var(--gold2);margin-right:12px;font-weight:600}
+.hline{position:absolute;left:56px;right:56px;top:148px;height:1px;background:linear-gradient(90deg,transparent,rgba(230,189,87,.6),transparent)}
+
+/* ---------- hero row ---------- */
+.hero{position:absolute;left:56px;right:56px;top:164px;height:210px;display:grid;grid-template-columns:560px 1fr 500px;gap:24px}
+.clockp{padding:22px 40px;display:flex;flex-direction:column;justify-content:center}
+.clock{display:flex;align-items:flex-end;line-height:1}
+.clock .hm{font-size:94px;font-weight:700;letter-spacing:-3px}
+.clock .sep{display:inline-block;width:.3em;text-align:center;animation:blink 1s steps(1) infinite;color:var(--gold)}
+@keyframes blink{50%{opacity:.25}}
+.clock .side{display:flex;flex-direction:column;margin-left:16px;margin-bottom:12px;gap:4px}
+.clock .ss{font-size:40px;font-weight:500;color:var(--gold2)}
+.clock .ap{font-size:24px;font-weight:600;color:var(--muted);letter-spacing:2px}
+.d1{font-size:27px;font-weight:600;margin-top:10px}
+.d2{font-size:22px;color:var(--gold2);margin-top:6px;display:flex;align-items:center;gap:10px}
+.d2 svg{width:22px;height:22px;flex:none}
+.dg{position:relative;display:inline-block;width:.6em;height:1em;overflow:hidden;vertical-align:bottom}
+.dg span{position:absolute;left:0;right:0;top:0;text-align:center;transition:transform .6s var(--ease),opacity .6s var(--ease)}
+.dg span.in{transform:translateY(70%);opacity:0}
+.dg span.out{transform:translateY(-70%);opacity:0}
+
+.lbl{font-size:18px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;white-space:nowrap}
+.nextp{padding:24px 34px 22px 40px;display:grid;grid-template-columns:minmax(0,1fr) 176px;gap:24px;align-items:center}
+.nextp.empty{grid-template-columns:1fr}
+.nx-body{transition:opacity .5s,transform .5s var(--ease)}
+.nx-body.swap{opacity:0;transform:translateY(18px)}
+.nx-m{font-size:52px;font-weight:800;line-height:1.08;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:linear-gradient(180deg,#fff,#c9d6f2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nx-p{font-size:26px;font-weight:600;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-p b{color:var(--gold2);font-weight:700;letter-spacing:1px}
+.nx-t{font-size:21px;color:var(--muted);margin-top:8px}
+.ring{position:relative;width:176px;height:176px}
+.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring .trk{stroke:rgba(255,255,255,.08)}
+.ring .prg{stroke:url(#gg);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .cdl{font-size:14px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+.ring .cd{font-size:29px;font-weight:700;margin-top:4px;line-height:1}
+.ring .cd .c{display:inline-block;width:.3em;text-align:center;color:var(--gold)}
+.ring .cdu{display:flex;gap:12px;margin-top:6px;font-size:12px;color:var(--muted);letter-spacing:1.5px}
+
+.todayp{padding:22px 30px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr 1fr;column-gap:24px}
+.todayp .lbl{grid-column:1/-1;margin-bottom:4px}
+.stat{display:flex;flex-direction:column;justify-content:center;border-top:1px solid var(--line);padding-top:4px}
+.stat .v{font-size:42px;font-weight:700;line-height:1.05}
+.stat .v small{font-size:22px}
+.stat .k{font-size:16px;color:var(--muted);line-height:1.2}
+.stat .k i{font-style:normal;opacity:.7}
+
+/* ---------- machine rows ---------- */
+.row{position:absolute;left:56px;right:56px;height:302px;display:grid;gap:20px}
+#rowMfg{top:390px;grid-template-columns:58px repeat(4,minmax(0,1fr))}
+#rowPack{top:708px;grid-template-columns:58px repeat(5,minmax(0,1fr))}
+.rail{border-radius:22px;background:linear-gradient(180deg,rgba(230,189,87,.16),rgba(230,189,87,.03));border:1px solid rgba(230,189,87,.28);
+  display:flex;align-items:center;justify-content:center}
+.rail div{transform:rotate(-90deg);white-space:nowrap;text-align:center;line-height:1.1}
+.rail b{display:block;font-size:22px;letter-spacing:4px;color:var(--gold2);font-weight:700}
+.rail span{font-size:15px;color:var(--muted);letter-spacing:1px}
+
+#rowPack .mc-t h3{font-size:23px}
+#rowPack .bn{font-size:32px}
+#rowPack .band b{font-size:18px;letter-spacing:1.5px}
+
+/* ---------- footer ---------- */
+footer{position:absolute;left:56px;right:56px;bottom:14px;height:44px;display:flex;align-items:center;gap:30px;font-size:18px;color:var(--muted)}
+.status{display:flex;align-items:center;gap:12px;white-space:nowrap;flex:none}
+.dot{width:12px;height:12px;border-radius:50%;background:#888;flex:none}
+.dot.ok{background:#3ddc84;box-shadow:0 0 12px #3ddc84}
+.dot.warn{background:#ffb648;box-shadow:0 0 12px #ffb648}
+.dot.bad{background:#ff6b6b;box-shadow:0 0 12px #ff6b6b}
+.msg{position:relative;flex:1;height:44px;text-align:center;color:#d3dcf0;font-size:20px;overflow:hidden}
+.msg span{position:absolute;left:0;right:0;top:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .9s,transform .9s var(--ease)}
+.msg span.hide{opacity:0;transform:translateY(14px)}
+.legend{display:flex;gap:16px;flex:none}
+.legend span{display:flex;align-items:center;gap:6px;font-size:15px}
+.legend svg{width:18px;height:18px}
+
+.banner{position:absolute;left:56px;right:56px;top:390px;bottom:96px;display:none;align-items:center;justify-content:center;text-align:center;
+  font-size:34px;color:#ffc2c2;border:1px dashed rgba(255,107,107,.5);border-radius:28px;background:rgba(255,107,107,.06);padding:0 120px;line-height:1.4}
+.banner.show{display:flex}
+#edge{position:absolute;inset:0;pointer-events:none;z-index:40;box-shadow:inset 0 0 0 4px var(--bg)}
+body.lite .bg-photo{animation:none;inset:0}
+body.lite .title .t1{animation:none;background-position:0 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"><div id="shift">
+  <div class="bg-photo" id="bgPhoto"></div>
+  <div class="bg-shade"></div>
+
+  <header>
+    <div class="brand">
+      <div class="logo"><img id="logoImg" alt="Pharmaniaga"></div><div class="divider"></div>
+      <div><div class="co" id="co"></div><div class="sub" id="cosub"></div></div>
+    </div>
+    <div class="title">
+      <div class="t1">PUSAT KAWALAN PENGELUARAN</div>
+      <div class="t2"><span class="chip" id="shiftChip">—</span><span>Production Control Tower</span></div>
+    </div>
+  </header>
+  <div class="hline"></div>
+
+  <section class="hero">
+    <div class="panel clockp">
+      <div class="clock num">
+        <div class="hm"><span class="dg" id="h1"></span><span class="dg" id="h2"></span><span class="sep">:</span><span class="dg" id="m1"></span><span class="dg" id="m2"></span></div>
+        <div class="side"><div class="ss"><span class="dg" id="s1"></span><span class="dg" id="s2"></span></div><div class="ap" id="ap"></div></div>
+      </div>
+      <div class="d1" id="dMasihi">—</div>
+      <div class="d2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span id="dHijri">—</span></div>
+    </div>
+
+    <div class="panel nextp" id="nextp">
+      <div>
+        <div class="lbl">Seterusnya siap · Next to finish</div>
+        <div class="nx-body" id="nxbody">
+          <div class="nx-m" id="nxM">—</div>
+          <div class="nx-p" id="nxP"></div>
+          <div class="nx-t" id="nxT"></div>
+        </div>
+      </div>
+      <div class="ring" id="ring">
+        <svg viewBox="0 0 176 176">
+          <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc93"/><stop offset="1" stop-color="#2fd3bd"/></linearGradient></defs>
+          <circle class="trk" cx="88" cy="88" r="78" fill="none" stroke-width="10"/>
+          <circle class="prg" id="prg" cx="88" cy="88" r="78" fill="none" stroke-width="10"/>
+        </svg>
+        <div class="in">
+          <div class="cdl">Berbaki</div>
+          <div class="cd num"><span class="dg" id="c1"></span><span class="dg" id="c2"></span><span class="c">:</span><span class="dg" id="c3"></span><span class="dg" id="c4"></span><span class="c">:</span><span class="dg" id="c5"></span><span class="dg" id="c6"></span></div>
+          <div class="cdu"><span>JAM</span><span>MINIT</span><span>SAAT</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel todayp">
+      <div class="lbl">Hari ini · Today</div>
+      <div class="stat"><div class="v num" id="tRun">—</div><div class="k">Mesin berjalan <i>· Running</i></div></div>
+      <div class="stat"><div class="v num" id="tDone">—</div><div class="k">Batch siap <i>· Completed</i></div></div>
+      <div class="stat"><div class="v num" id="tOut">—</div><div class="k">Output dibungkus <i>· Packed</i></div></div>
+      <div class="stat"><div class="v num" id="tDt">—</div><div class="k">Downtime direkod <i>· Logged</i></div></div>
+    </div>
+  </section>
+
+  <section class="row" id="rowMfg" aria-label="Manufacturing"><div class="rail"><div><b>PEMBUATAN</b><span>Manufacturing</span></div></div></section>
+  <section class="row" id="rowPack" aria-label="Packing"><div class="rail"><div><b>PEMBUNGKUSAN</b><span>Packing</span></div></div></section>
+  <div class="banner" id="banner"></div>
+
+  <footer>
+    <div class="status"><span class="dot" id="dot"></span><span id="src">Memuatkan data…</span></div>
+    <div class="msg" id="msg"></div>
+    <div class="legend" id="legend"></div>
+  </footer>
+  <div id="edge"></div>
+</div></div>
+
+<script src="config.js"></script>
+<script src="machines.js"></script>
+<script src="core.js"></script>
+<script>
+const L = LOBBY, CFG = L.CFG, $ = id => document.getElementById(id);
+let DATA = null, RES = null, lastNextKey = '', nextRefresh = 0;
+
+/* ---------- digits ---------- */
+function setDigit(el, ch){
+  if (!el || el.dataset.v === ch) return;
+  const first = el.dataset.v === undefined; el.dataset.v = ch;
+  el.querySelectorAll('span.out').forEach(o => o.remove());
+  const old = el.querySelector('span:not(.out)');
+  const n = document.createElement('span'); n.textContent = ch;
+  if (!first) n.className = 'in';
+  el.appendChild(n);
+  if (old){ old.className = 'out'; setTimeout(() => old.remove(), 650); }
+  if (!first){ void n.offsetWidth; n.className = ''; }
+}
+const setDigits = (ids, s) => ids.forEach((id, i) => setDigit($(id), s[i]));
+
+/* ---------- machine cards ---------- */
+function buildCards(){
+  const rows = { mfg: $('rowMfg'), pack: $('rowPack') };
+  document.querySelectorAll('.mc').forEach(e => e.remove());
+  DATA.machines.forEach(m => rows[m.group].appendChild(L.cardShell(m)));
+}
+const renderCard = (m, t) => L.paintCard($('m-' + m.id), m, t);
+
+/* ---------- hero + footer ---------- */
+const CIRC = 2 * Math.PI * 78; $('prg').style.strokeDasharray = CIRC;
+function renderToday(){
+  const d = DATA.today, n = DATA.machines.length;
+  $('tRun').innerHTML = `${d.running}<small>/ ${n}</small>`;
+  $('tDone').textContent = d.completed;
+  $('tOut').innerHTML = `${L.num(d.output)}<small>OC</small>`;
+  $('tDt').innerHTML = `${d.downtimeMin}<small>min</small>`;
+}
+function renderNext(t){
+  const best = DATA ? L.nextToFinish(DATA, t) : null;
+  const p = $('nextp'), key = best ? best.m.id + best.j.batch + best.j.eta : 'none';
+  if (key !== lastNextKey){
+    const apply = () => {
+      if (best){
+        $('nxM').textContent = best.m.en;
+        $('nxP').innerHTML = `${L.esc(best.j.product)} · <b>${L.esc(best.j.batch)}</b>`;
+        $('nxT').textContent = `${best.j.process} · anggaran siap ${L.when(best.j.eta)}`;
+      } else {
+        const r = DATA && DATA.recent && DATA.recent[0];
+        $('nxM').textContent = r ? 'Tiada anggaran aktif' : '—';
+        $('nxP').innerHTML = r ? `Terakhir siap: ${L.esc(r.process)} · <b>${L.esc(r.batch)}</b>` : '';
+        $('nxT').textContent = r ? `${r.product} · ${L.when(r.at)}` : '';
+      }
+      $('nxbody').classList.remove('swap');
+    };
+    if (lastNextKey){ $('nxbody').classList.add('swap'); setTimeout(apply, 500); } else apply();
+    lastNextKey = key;
+    p.classList.toggle('empty', !best); $('ring').style.display = best ? '' : 'none';
+  }
+  if (best){
+    const rem = Math.max(0, Math.ceil((best.j.eta - t) / 1000));
+    const hh = Math.floor(rem / 3600), mm = Math.floor(rem % 3600 / 60), ss = rem % 60;
+    setDigits(['c1','c2','c3','c4','c5','c6'], L.pad(Math.min(hh, 99)) + L.pad(mm) + L.pad(ss));
+    const span = best.j.eta - best.j.start, prog = span > 0 ? Math.min(1, Math.max(0, (t - best.j.start) / span)) : 0;
+    $('prg').style.strokeDashoffset = CIRC * (1 - prog);
+  }
+}
+function renderStatus(){
+  const dot = $('dot'), t = L.now();
+  let cls = 'ok', txt = '';
+  const nx = nextRefresh ? ` · seterusnya ${L.time(nextRefresh, true)}` : '';
+  if (!RES || RES.mode === 'none'){ cls = 'bad'; txt = 'Tiada data — semak sambungan'; }
+  else if (RES.mode === 'demo'){ cls = 'warn'; txt = `Data demo (salinan tracker)${nx}`; }
+  else if (RES.mode === 'cache'){ cls = 'warn'; txt = `Luar talian · data ${L.when(RES.fetchedAt)}${nx}`; }
+  else txt = `Dikemas kini ${L.time(RES.fetchedAt, true)}${nx}`;
+  if (DATA && DATA.lastEventTs && t - DATA.lastEventTs > CFG.STALE_HOURS * 3600e3 && RES.mode !== 'demo'){
+    cls = 'warn'; txt += ` · Tracker terakhir ${L.when(DATA.lastEventTs)}`;
+  }
+  dot.className = 'dot ' + cls; $('src').textContent = txt;
+}
+let msgEls = [], msgI = 0;
+function renderTicker(){
+  const items = [];
+  const live = DATA ? L.tickerItems(DATA) : [];
+  const m = CFG.MESSAGES.slice();
+  while (live.length || m.length){ if (live.length) items.push(live.shift()); if (live.length) items.push(live.shift()); if (m.length) items.push(m.shift()); }
+  const box = $('msg'); box.innerHTML = '';
+  msgEls = items.map((s, i) => { const e = document.createElement('span'); e.textContent = s; if (i) e.className = 'hide'; box.appendChild(e); return e; });
+  msgI = 0;
+}
+setInterval(() => { if (msgEls.length < 2) return; msgEls[msgI].className = 'hide'; msgI = (msgI + 1) % msgEls.length; msgEls[msgI].className = ''; }, 8000);
+
+function renderAll(){
+  const t = L.now();
+  if (!DATA){ $('banner').textContent = RES && RES.error ? `Data tidak dapat dimuatkan (${RES.error}). Paparan akan cuba lagi secara automatik.` : 'Memuatkan…'; $('banner').classList.add('show'); renderStatus(); return; }
+  $('banner').classList.remove('show');
+  if (!$('m-' + DATA.machines[0].id)) buildCards();
+  DATA.machines.forEach(m => renderCard(m, t));
+  renderToday(); renderNext(t); renderStatus(); renderTicker();
+}
+
+/* ---------- clock ---------- */
+let lastDay = '';
+function tick(){
+  window.__beat = Date.now();
+  const t = L.now(), k = L.kl(t);
+  const h = CFG.USE_24H ? k.H : (k.H % 12 || 12);
+  setDigits(['h1','h2','m1','m2','s1','s2'], L.pad(h) + L.pad(k.M) + L.pad(k.S));
+  $('ap').textContent = CFG.USE_24H ? '' : (k.H < 12 ? 'AM' : 'PM');
+  const day = `${k.y}-${k.m}-${k.d}`;
+  if (day !== lastDay){ lastDay = day; $('dMasihi').textContent = `${L.HARI[k.wd]}, ${k.d} ${L.BULAN[k.m-1]} ${k.y}`; $('dHijri').textContent = L.hijri(t) || '—'; }
+  const s = L.shiftNow(t); $('shiftChip').textContent = s ? `${s.bm} · ${s.time}` : '—';
+  if (DATA){
+    renderNext(t);
+    if (k.S === 0) DATA.machines.forEach(m => renderCard(m, t));   // ETAs and "since" texts once a minute
+  }
+}
+
+/* ---------- data refresh ---------- */
+async function refresh(){
+  RES = await L.load();
+  if (RES.data) DATA = RES.data;
+  const okLive = RES.mode === 'live' || RES.mode === 'demo';
+  nextRefresh = L.now() + (okLive ? CFG.REFRESH_MIN : CFG.RETRY_MIN) * 60e3;
+  renderAll();
+  clearTimeout(refresh.t); refresh.t = setTimeout(refresh, nextRefresh - L.now());
+}
+
+/* ---------- fit 1920x1080 stage to any screen, with slow anti burn-in drift ---------- */
+let lastFit = '';
+function fit(){
+  const de = document.documentElement, w = de.clientWidth || innerWidth, h = de.clientHeight || innerHeight;
+  if (!w || !h) return;
+  const s = Math.min(w / 1920, h / 1080);
+  const tr = `translate(${Math.round((w - 1920 * s) / 2)}px, ${Math.round((h - 1080 * s) / 2)}px) scale(${s})`;
+  if (tr === lastFit) return; lastFit = tr; $('stage').style.transform = tr; scrollTo(0, 0);
+}
+function startFit(){
+  fit();
+  ['resize','orientationchange','fullscreenchange','pageshow','visibilitychange','load'].forEach(e => addEventListener(e, fit));
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(document.documentElement);
+  setInterval(fit, 2000); setTimeout(fit, 300); setTimeout(fit, 1500); setTimeout(fit, 5000);
+  const drift = [[0,0],[3,2],[-2,3],[2,-3],[-3,-2]]; let di = 0;
+  setInterval(() => { di = (di + 1) % drift.length; $('shift').style.transform = `translate(${drift[di][0]}px,${drift[di][1]}px)`; }, 10 * 60e3);
+}
+
+/* ---------- self-protection for signage players ---------- */
+const BOOT = Date.now(); let hiddenAt = 0;
+function startWatchdog(){
+  setInterval(() => {
+    if (L.Q.get('debug')) return;
+    if (!document.hidden && Date.now() - (window.__beat || BOOT) > 60000) location.reload();   // clock frozen
+    const k = L.kl(L.now());
+    if (Date.now() - BOOT > 3600e3 && k.H === 3 && k.M < 2) location.reload();               // daily fresh start at 3 AM
+  }, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden){ hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 600e3) refresh();
+    hiddenAt = 0;
+  });
+}
+
+function init(){
+  if (L.Q.get('full')) CFG.LITE = false;
+  if (CFG.LITE) document.body.classList.add('lite');
+  MACHINE_ART.mountDefs();
+  $('co').innerHTML = CFG.COMPANY_HTML; $('cosub').textContent = CFG.COMPANY_SUB;
+  $('logoImg').src = CFG.LOGO_URL;
+  if (CFG.BG_IMAGE){ const im = new Image(); im.onload = () => { $('bgPhoto').style.backgroundImage = `url('${CFG.BG_IMAGE}')`; $('bgPhoto').classList.add('on'); }; im.src = CFG.BG_IMAGE; }
+  $('legend').innerHTML = ['run','down','check','done','idle'].map(k => `<span style="color:var(--${k})">${L.ICON[k]}<em style="font-style:normal;color:var(--muted)">${L.STATUS[k].bm.charAt(0) + L.STATUS[k].bm.slice(1).toLowerCase()}</em></span>`).join('');
+  startFit(); startWatchdog();
+  tick();
+  setTimeout(() => { tick(); setInterval(() => { try { tick(); } catch(e){ console.error(e); } }, 1000); }, 1000 - (L.now() % 1000) + 5);
+  L.loadHijri().then(() => { lastDay = ''; tick(); });
+  refresh();
+}
+init();
+</script>
+</body>
+</html>
