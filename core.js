@@ -156,7 +156,7 @@ window.LOBBY = (function () {
       product: '', batch: '', step: '', progress: null, progLabel: '', right: '', rightTone: '', note: '', noteTone: '',
       more: '', eta: null
     };
-    const multiStep = m.id === 'gran' || m.id === 'caps';
+    const multiStep = m.id === 'disp' || m.id === 'gran' || m.id === 'caps';
     if (m.jobs.length > 1) {
       const extra = m.jobs.slice(1);
       c.more = extra.every(x => x.batch === m.jobs[0].batch) ? '+ ' + extra.map(x => x.process).join(', ') : `+${extra.length} batch`;
@@ -210,7 +210,7 @@ window.LOBBY = (function () {
     const el = document.createElement('article');
     el.className = 'mc'; el.id = 'm-' + m.id;
     el.innerHTML = `<div class="band"></div><div class="mc-h"><div class="mc-t"><h3></h3><p></p></div><div class="hd"><span class="more" hidden></span><span class="model" hidden></span></div></div>
-      <div class="mc-art">${MACHINE_ART.svg(m.art)}</div><div class="mc-i"></div><div class="note" hidden></div><div class="mc-f"></div>`;
+      <div class="mc-art" data-art="${esc(m.art)}">${MACHINE_ART.svg(m.art)}</div><div class="mc-i"></div><div class="note" hidden></div><div class="mc-f"></div>`;
     return el;
   }
   function paintCard(el, m, t) {
@@ -229,6 +229,8 @@ window.LOBBY = (function () {
     const mo = el.querySelector('.model'); mo.hidden = !c.model; mo.textContent = c.model;
     const more = el.querySelector('.more'); more.hidden = !c.more; more.textContent = c.more;
     const note = el.querySelector('.note'); note.hidden = !c.note; note.textContent = c.note; note.className = 'note ' + c.noteTone;
+    const box = el.querySelector('.mc-art');       // a shared card changes drawing with the machine in use
+    if (box.dataset.art !== m.art) { box.dataset.art = m.art; box.innerHTML = MACHINE_ART.svg(m.art); }
     const svg = el.querySelector('svg.art');
     try { if (c.status === 'run') svg.unpauseAnimations(); else svg.pauseAnimations(); } catch (e) { }
     const barCls = c.progress !== null ? '' : (c.status === 'run' ? 'indet' : 'none');
@@ -239,6 +241,36 @@ window.LOBBY = (function () {
     el.querySelector('.mc-f').innerHTML =
       `<div class="bar ${barCls}"><i style="--p:${c.progress || 0}"></i></div>` +
       `<div class="meta"><span>${esc(c.progLabel)}</span><span class="r ${c.rightTone}">${esc(c.right)}</span></div>`;
+  }
+
+  /**
+   * Put the cards in their row. A filling machine and the packing after it share one frame,
+   * joined by an arrow that moves while the filling machine runs.
+   */
+  function layoutCards(data, rows) {
+    Object.keys(rows).forEach(g => rows[g].querySelectorAll('.mc,.pair').forEach(e => e.remove()));
+    for (let i = 0; i < data.machines.length; i++) {
+      const m = data.machines[i], n = data.machines[i + 1];
+      if (n && /^pk/.test(n.id)) {
+        const p = document.createElement('div');
+        p.className = 'pair'; p.dataset.from = m.id;
+        p.append(cardShell(m), cardShell(n));
+        p.insertAdjacentHTML('beforeend', '<div class="join" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>');
+        rows[m.group].appendChild(p); i++;
+      } else rows[m.group].appendChild(cardShell(m));
+    }
+  }
+  function paintPairs(data) {
+    document.querySelectorAll('.pair').forEach(p => {
+      const m = data.machines.find(x => x.id === p.dataset.from);
+      p.classList.toggle('flow', !!m && m.status === 'run');
+    });
+  }
+  /** Batches per stage. A feed from before this panel existed has no wip block. */
+  function wipCells(data) {
+    const w = data.wip;
+    if (!w) return '';
+    return w.stages.map(s => `<div class="wc${s.count ? '' : ' zero'}"><b class="num">${s.count}</b><span>${esc(s.en)}</span></div>`).join('');
   }
 
   /** The running job that will finish soonest (for the "next to finish" panel). */
@@ -258,5 +290,5 @@ window.LOBBY = (function () {
     return out;
   }
 
-  return { cardShell, paintCard, CFG, Q, now, kl, pad, esc, num, time, when, dur, shiftNow, hijri, loadHijri, load, card, nextToFinish, tickerItems, STATUS, ICON, HARI, BULAN, store };
+  return { cardShell, paintCard, layoutCards, paintPairs, wipCells, CFG, Q, now, kl, pad, esc, num, time, when, dur, shiftNow, hijri, loadHijri, load, card, nextToFinish, tickerItems, STATUS, ICON, HARI, BULAN, store };
 })();

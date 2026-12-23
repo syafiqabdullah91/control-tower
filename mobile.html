@@ -37,15 +37,23 @@ h1{font-size:21px;font-weight:800;letter-spacing:2px;color:var(--gold2);line-hei
 .nx-c .eta{font-size:14px;color:var(--muted)}
 .nbar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
 .nbar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#f6dc93,#2fd3bd);transition:width 1s linear}
-.today{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.today .s{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
-.today .v{font-size:28px;font-weight:700;line-height:1.1}
-.today .v small{font-size:15px}
-.today .k{font-size:13px;color:var(--muted)}
+.wh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:16px;font-weight:600}
+.wh .r{color:#3ddc84;white-space:nowrap}
+.wgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.wc{border-radius:12px;background:rgba(255,255,255,.07);padding:9px 8px;min-width:0}
+.wc b{display:block;font-size:25px;font-weight:700;line-height:1;color:var(--gold2)}
+.wc span{display:block;font-size:11.5px;margin-top:4px;line-height:1.2}
+.wc.zero{background:rgba(255,255,255,.025)}
+.wc.zero b,.wc.zero span{color:var(--muted)}
+.wc.sum{background:rgba(230,189,87,.16)}
 section h2{display:flex;align-items:baseline;gap:10px;font-size:17px;letter-spacing:3px;color:var(--gold2);font-weight:700;margin:8px 2px 10px}
 section h2 span{font-size:13px;letter-spacing:.5px;color:var(--muted);font-weight:500}
 .list{display:flex;flex-direction:column;gap:12px}
 .mc{min-height:212px}
+.pair{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
+.pair .mc:first-child{border-radius:24px 24px 8px 8px}
+.pair .mc:nth-child(2){border-radius:8px 8px 24px 24px}
+.join{top:50%;transform:rotate(90deg);width:34px;height:34px;margin:-17px 0 0 -17px}
 .mc-art svg.art{max-height:118px}
 .mc-t h3{font-size:21px}
 .mc-i .bn{font-size:30px}
@@ -84,11 +92,9 @@ a.tv{color:var(--muted)}
     <div class="nbar" id="nxBar"><i id="nxFill"></i></div>
   </div>
 
-  <div class="today">
-    <div class="s"><div class="v num" id="tRun">—</div><div class="k">Mesin berjalan · Running</div></div>
-    <div class="s"><div class="v num" id="tDone">—</div><div class="k">Batch siap hari ini · Completed</div></div>
-    <div class="s"><div class="v num" id="tOut">—</div><div class="k">Output dibungkus · Packed</div></div>
-    <div class="s"><div class="v num" id="tDt">—</div><div class="k">Downtime hari ini · Logged</div></div>
+  <div class="panel">
+    <div class="wh"><span>WIP dalam pengeluaran</span><span class="r"><span class="num" id="wRun">—</span> proses berjalan</span></div>
+    <div class="wgrid" id="wGrid"></div>
   </div>
 
   <div class="banner" id="banner" hidden></div>
@@ -113,14 +119,12 @@ function render(){
   const t = L.now();
   if (!DATA){ $('banner').hidden = false; $('banner').textContent = RES && RES.error ? `Data tidak dapat dimuatkan (${RES.error}). Akan cuba lagi secara automatik.` : 'Memuatkan…'; status(); return; }
   $('banner').hidden = true;
-  const lists = { mfg: $('listMfg'), pack: $('listPack') };
-  if (!$('m-' + DATA.machines[0].id)) DATA.machines.forEach(m => lists[m.group].appendChild(L.cardShell(m)));
+  if (!$('m-' + DATA.machines[0].id) || document.querySelectorAll('.mc').length !== DATA.machines.length) L.layoutCards(DATA, { mfg: $('listMfg'), pack: $('listPack') });
   DATA.machines.forEach(m => L.paintCard($('m-' + m.id), m, t));
-  const d = DATA.today;
-  $('tRun').innerHTML = `${d.running}<small>/ ${DATA.machines.length}</small>`;
-  $('tDone').textContent = d.completed;
-  $('tOut').innerHTML = `${L.num(d.output)}<small>OC</small>`;
-  $('tDt').innerHTML = `${d.downtimeMin}<small>min</small>`;
+  const w = DATA.wip;
+  $('wRun').textContent = w ? w.running : DATA.today.running;
+  $('wGrid').innerHTML = w ? L.wipCells(DATA) + `<div class="wc sum"><b class="num">${w.total}</b><span>Jumlah batch</span></div>` : '';
+  L.paintPairs(DATA);
   next(t); status();
 }
 function next(t){
@@ -158,6 +162,7 @@ function tick(){
 }
 async function refresh(){
   RES = await L.load();
+  if (RES.data && !RES.data.wip){ DATA = null; RES = { mode: 'none', error: 'Lobby Feed versi lama. Tampal Engine.gs baharu dalam Apps Script, kemudian Deploy, New version' }; }
   if (RES.data) DATA = RES.data;
   nextRefresh = L.now() + ((RES.mode === 'live' || RES.mode === 'demo') ? CFG.REFRESH_MIN : CFG.RETRY_MIN) * 60e3;
   render();

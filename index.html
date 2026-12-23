@@ -60,8 +60,8 @@ header{position:absolute;left:56px;right:56px;top:32px;height:96px;display:flex;
 .hline{position:absolute;left:56px;right:56px;top:148px;height:1px;background:linear-gradient(90deg,transparent,rgba(230,189,87,.6),transparent)}
 
 /* ---------- hero row ---------- */
-.hero{position:absolute;left:56px;right:56px;top:164px;height:210px;display:grid;grid-template-columns:560px 1fr 500px;gap:24px}
-.clockp{padding:22px 40px;display:flex;flex-direction:column;justify-content:center}
+.hero{position:absolute;left:56px;right:56px;top:164px;height:210px;display:grid;grid-template-columns:460px minmax(0,1fr) 690px;gap:22px}
+.clockp{padding:22px 34px;display:flex;flex-direction:column;justify-content:center}
 .clock{display:flex;align-items:flex-end;line-height:1}
 .clock .hm{font-size:94px;font-weight:700;letter-spacing:-3px}
 .clock .sep{display:inline-block;width:.3em;text-align:center;animation:blink 1s steps(1) infinite;color:var(--gold)}
@@ -78,15 +78,16 @@ header{position:absolute;left:56px;right:56px;top:32px;height:96px;display:flex;
 .dg span.out{transform:translateY(-70%);opacity:0}
 
 .lbl{font-size:18px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;white-space:nowrap}
-.nextp{padding:24px 34px 22px 40px;display:grid;grid-template-columns:minmax(0,1fr) 176px;gap:24px;align-items:center}
+.nextp{padding:24px 26px 22px 34px;display:grid;grid-template-columns:minmax(0,1fr) 176px;gap:24px;align-items:center}
+.nextp .lbl{letter-spacing:1.6px;font-size:17px}
 .nextp.empty{grid-template-columns:1fr}
 .nx-body{transition:opacity .5s,transform .5s var(--ease)}
 .nx-body.swap{opacity:0;transform:translateY(18px)}
-.nx-m{font-size:52px;font-weight:800;line-height:1.08;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+.nx-m{font-size:34px;font-weight:800;line-height:1.08;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   background:linear-gradient(180deg,#fff,#c9d6f2);-webkit-background-clip:text;background-clip:text;color:transparent}
 .nx-p{font-size:26px;font-weight:600;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nx-p b{color:var(--gold2);font-weight:700;letter-spacing:1px}
-.nx-t{font-size:21px;color:var(--muted);margin-top:8px}
+.nx-t{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);margin-top:8px}
 .ring{position:relative;width:176px;height:176px}
 .ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .ring .trk{stroke:rgba(255,255,255,.08)}
@@ -97,27 +98,56 @@ header{position:absolute;left:56px;right:56px;top:32px;height:96px;display:flex;
 .ring .cd .c{display:inline-block;width:.3em;text-align:center;color:var(--gold)}
 .ring .cdu{display:flex;gap:12px;margin-top:6px;font-size:12px;color:var(--muted);letter-spacing:1.5px}
 
-.todayp{padding:22px 30px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr 1fr;column-gap:24px}
-.todayp .lbl{grid-column:1/-1;margin-bottom:4px}
-.stat{display:flex;flex-direction:column;justify-content:center;border-top:1px solid var(--line);padding-top:4px}
-.stat .v{font-size:42px;font-weight:700;line-height:1.05}
-.stat .v small{font-size:22px}
-.stat .k{font-size:16px;color:var(--muted);line-height:1.2}
-.stat .k i{font-style:normal;opacity:.7}
+.wipp{padding:18px 26px 16px 28px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:20px}
+.wrun{display:flex;flex-direction:column;justify-content:center;border-right:1px solid var(--line);padding-right:16px}
+.wrun .v{font-size:84px;font-weight:700;line-height:.95;color:#3ddc84}
+.wrun .k{font-size:18px;font-weight:600;line-height:1.2;margin-top:8px}
+.wrun .k i{display:block;font-style:normal;font-weight:400;font-size:15px;color:var(--muted)}
+.wbox{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;min-width:0}
+.wh{display:flex;align-items:baseline;justify-content:space-between;font-size:18px;font-weight:600;white-space:nowrap}
+.wh span{color:var(--muted);font-weight:400;font-size:15px}
+.wh b{color:var(--gold2);font-weight:700}
+.wgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.wc{border-radius:12px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;justify-content:center;padding:0 9px;min-width:0}
+.wc b{font-size:32px;font-weight:700;line-height:1;color:var(--gold2)}
+.wc span{font-size:14px;color:var(--text);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wc.zero{background:rgba(255,255,255,.025)}
+.wc.zero b,.wc.zero span{color:var(--muted);opacity:.75}
+.wc.sum{background:rgba(230,189,87,.16)}
 
 /* ---------- machine rows ---------- */
-.row{position:absolute;left:56px;right:56px;height:302px;display:grid;gap:20px}
-#rowMfg{top:390px;grid-template-columns:58px repeat(4,minmax(0,1fr))}
-#rowPack{top:708px;grid-template-columns:58px repeat(5,minmax(0,1fr))}
+.row{position:absolute;left:56px;right:56px;height:302px;display:grid;grid-template-rows:minmax(0,1fr);gap:20px}
+#rowMfg{top:390px;grid-template-columns:58px repeat(5,minmax(0,1fr))}
+#rowPack{top:708px;grid-template-columns:58px repeat(3,minmax(0,1fr))}
 .rail{border-radius:22px;background:linear-gradient(180deg,rgba(230,189,87,.16),rgba(230,189,87,.03));border:1px solid rgba(230,189,87,.28);
   display:flex;align-items:center;justify-content:center}
 .rail div{transform:rotate(-90deg);white-space:nowrap;text-align:center;line-height:1.1}
 .rail b{display:block;font-size:22px;letter-spacing:4px;color:var(--gold2);font-weight:700}
 .rail span{font-size:15px;color:var(--muted);letter-spacing:1px}
 
-#rowPack .mc-t h3{font-size:23px}
-#rowPack .bn{font-size:32px}
-#rowPack .band b{font-size:18px;letter-spacing:1.5px}
+#rowMfg .mc-t h3{font-size:23px}
+#rowMfg .bn{font-size:31px}
+/* bigger drawings: the picture runs under the free space above and beside the batch number */
+#rowMfg .mc-art{grid-area:info/info/art/art;margin:-14px -16px 0 124px}
+#rowMfg .mc-art svg.art{position:absolute;inset:0;max-height:none}
+#rowMfg .mc-h,#rowMfg .mc-i{z-index:1}
+#rowMfg .mc-i{text-shadow:0 0 6px #081430,0 0 6px #081430}
+.row .band b{font-size:18px;letter-spacing:1.5px}
+#rowPack .mc{padding:0 16px 14px}
+#rowPack .band{margin:0 -16px;padding:7px 14px}
+#rowPack .mc-t h3{font-size:21px}
+#rowPack .bn{font-size:28px}
+#rowPack .pr{font-size:17px}
+/* the drawing fills the card; the batch sits in the empty corner at its lower left */
+#rowPack .mc-art{grid-area:info/info/art/art;margin:-6px -12px 0 58px}
+#rowPack .mc-art svg.art{position:absolute;inset:0;max-height:none}
+#rowPack .mc-h{z-index:1}
+#rowPack .hd{flex-direction:column-reverse;align-items:flex-end;gap:4px;align-self:flex-start}
+#rowPack .mc-i{align-self:end;z-index:1;text-shadow:0 0 6px #081430,0 0 6px #081430}
+#rowPack .mc-i .bn small,#rowPack .mc-i .pr{white-space:nowrap}
+#rowPack .meta{font-size:15.5px}
+#rowPack .pair .mc:nth-child(2){padding-left:22px}
+#rowPack .pair .mc:nth-child(2) .band{margin-left:-22px;padding-left:22px}
 
 /* ---------- footer ---------- */
 footer{position:absolute;left:56px;right:56px;bottom:14px;height:44px;display:flex;align-items:center;gap:30px;font-size:18px;color:var(--muted)}
@@ -192,12 +222,9 @@ body.lite .title .t1{animation:none;background-position:0 0}
       </div>
     </div>
 
-    <div class="panel todayp">
-      <div class="lbl">Hari ini · Today</div>
-      <div class="stat"><div class="v num" id="tRun">—</div><div class="k">Mesin berjalan <i>· Running</i></div></div>
-      <div class="stat"><div class="v num" id="tDone">—</div><div class="k">Batch siap <i>· Completed</i></div></div>
-      <div class="stat"><div class="v num" id="tOut">—</div><div class="k">Output dibungkus <i>· Packed</i></div></div>
-      <div class="stat"><div class="v num" id="tDt">—</div><div class="k">Downtime direkod <i>· Logged</i></div></div>
+    <div class="panel wipp">
+      <div class="wrun"><div class="v num" id="wRun">—</div><div class="k">Proses berjalan<i>Running now</i></div></div>
+      <div class="wbox"><div class="wh">WIP dalam pengeluaran<span>Batches at each stage</span></div><div class="wgrid" id="wGrid"></div></div>
     </div>
   </section>
 
@@ -235,21 +262,16 @@ function setDigit(el, ch){
 const setDigits = (ids, s) => ids.forEach((id, i) => setDigit($(id), s[i]));
 
 /* ---------- machine cards ---------- */
-function buildCards(){
-  const rows = { mfg: $('rowMfg'), pack: $('rowPack') };
-  document.querySelectorAll('.mc').forEach(e => e.remove());
-  DATA.machines.forEach(m => rows[m.group].appendChild(L.cardShell(m)));
-}
+function buildCards(){ L.layoutCards(DATA, { mfg: $('rowMfg'), pack: $('rowPack') }); }
 const renderCard = (m, t) => L.paintCard($('m-' + m.id), m, t);
 
 /* ---------- hero + footer ---------- */
 const CIRC = 2 * Math.PI * 78; $('prg').style.strokeDasharray = CIRC;
 function renderToday(){
-  const d = DATA.today, n = DATA.machines.length;
-  $('tRun').innerHTML = `${d.running}<small>/ ${n}</small>`;
-  $('tDone').textContent = d.completed;
-  $('tOut').innerHTML = `${L.num(d.output)}<small>OC</small>`;
-  $('tDt').innerHTML = `${d.downtimeMin}<small>min</small>`;
+  const w = DATA.wip;
+  $('wRun').textContent = w ? w.running : DATA.today.running;
+  $('wGrid').innerHTML = w ? L.wipCells(DATA) + `<div class="wc sum"><b class="num">${w.total}</b><span>Jumlah batch</span></div>` : '';
+  L.paintPairs(DATA);
 }
 function renderNext(t){
   const best = DATA ? L.nextToFinish(DATA, t) : null;
@@ -259,7 +281,7 @@ function renderNext(t){
       if (best){
         $('nxM').textContent = best.m.en;
         $('nxP').innerHTML = `${L.esc(best.j.product)} · <b>${L.esc(best.j.batch)}</b>`;
-        $('nxT').textContent = `${best.j.process} · anggaran siap ${L.when(best.j.eta)}`;
+        $('nxT').textContent = `${best.j.process} · ~${L.when(best.j.eta)}`;
       } else {
         const r = DATA && DATA.recent && DATA.recent[0];
         $('nxM').textContent = r ? 'Tiada anggaran aktif' : '—';
@@ -334,6 +356,7 @@ function tick(){
 /* ---------- data refresh ---------- */
 async function refresh(){
   RES = await L.load();
+  if (RES.data && !RES.data.wip){ DATA = null; RES = { mode: 'none', error: 'Lobby Feed versi lama. Tampal Engine.gs baharu dalam Apps Script, kemudian Deploy, New version' }; }
   if (RES.data) DATA = RES.data;
   const okLive = RES.mode === 'live' || RES.mode === 'demo';
   nextRefresh = L.now() + (okLive ? CFG.REFRESH_MIN : CFG.RETRY_MIN) * 60e3;

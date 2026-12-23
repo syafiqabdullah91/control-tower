@@ -60,6 +60,17 @@
 .meta .r.warn{color:var(--check)}
 .meta .r.bad{color:#ff9a9a}
 
+/* filling machine + its packing, shown as one line */
+.pair{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px;min-width:0;min-height:0}
+.pair .mc:first-child{border-top-right-radius:8px;border-bottom-right-radius:8px}
+.pair .mc:nth-child(2){border-top-left-radius:8px;border-bottom-left-radius:8px}
+.join{position:absolute;left:50%;top:40%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;display:grid;place-items:center;
+  background:#14264d;border:2px solid rgba(138,155,189,.5);color:#8a9bbd;z-index:2;box-shadow:0 0 0 5px #081430}
+.join svg{width:21px;height:21px}
+.pair.flow .join{background:#12402f;border-color:var(--run);color:var(--run)}
+.pair.flow .join svg{animation:join 1.4s ease-in-out infinite}
+@keyframes join{0%{transform:translateX(-5px);opacity:.35}50%{transform:none;opacity:1}100%{transform:translateX(5px);opacity:.35}}
+
 /* machine art status */
 .pad{fill:var(--st);fill-opacity:.13;stroke:var(--st);stroke-opacity:.55;stroke-width:.8}
 .lamp{fill:#2a3448}.lglow{opacity:0}.hmi{fill:#12305f}

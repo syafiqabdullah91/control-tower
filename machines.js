@@ -1,7 +1,7 @@
 /* Isometric machine illustrations for the lobby Control Tower.
  * Drawn in code (crisp on 4K, tiny file size). Moving parts use SMIL animation,
  * which the page pauses when a machine is not running.
- * MACHINE_ART.svg(kind) → '<svg>…</svg>'   kinds: gran tab coat caps blister campak leepack carton
+ * MACHINE_ART.svg(kind) → '<svg>…</svg>'   kinds: disp gran tab coat caps blister campak leepack carton
  */
 (function () {
   const C = 0.8660254, S = 0.5;
@@ -81,93 +81,228 @@
     return `<clipPath id="${id}"><polygon points="${hull(c).map(q => f(q[0]) + ',' + f(q[1])).join(' ')}"/></clipPath>`;
   }
 
+  /* Things standing on a turntable. Each one only travels to its neighbour's place and then
+   * restarts there, so the loop is seamless and nothing ever crosses the drawing order.
+   * item(i) → { svg, parts:[{ svg, z:[from,to] }] }: parts also rise or drop on the way. */
+  function carousel(cx, cy, z, r, n, dur, item, dwell, half) {
+    const midY = P(cx, cy, z)[1];
+    const at = i => { const a = (i / n) * Math.PI * 2 + Math.PI / 4; return P(cx + r * Math.cos(a), cy + r * Math.sin(a), z); };
+    const tm = dwell ? 'keyTimes="0;.5;1" calcMode="spline" keySplines=".4 0 .2 1;0 0 1 1"' : '';
+    const vals = (a, b) => `values="${a};${b}${dwell ? ';' + b : ''}" ${tm} dur="${dur}s" repeatCount="indefinite"`;
+    return Array.from({ length: n }, (_, i) => i).map(i => {
+      const p = at(i), q = at(i + 1), it = item(i);
+      const mv = (a, b) => `<animateTransform attributeName="transform" type="translate" ${vals(a, b)}/>`;
+      return { y: (p[1] + q[1]) / 2, svg: `<g transform="translate(${f(p[0])} ${f(p[1])})"><g>${mv('0 0', f(q[0] - p[0]) + ' ' + f(q[1] - p[1]))}${it.svg || ''}` +
+        (it.parts || []).map(k => `<g transform="translate(0 ${f(-k.z[0])})">${mv('0 ' + f(-k.z[0]), '0 ' + f(-k.z[1]))}${k.svg}</g>`).join('') + '</g></g>' };
+    }).filter(o => !half || (half === 'back') === (o.y < midY)).sort((a, b) => a.y - b.y).map(o => o.svg).join('');
+  }
+  const capsuleArt = (w, h) => ({
+    body: `<path d="M${-w / 2} ${-h / 2} V${-w / 2} A${w / 2} ${w / 2} 0 0 0 ${w / 2} ${-w / 2} V${-h / 2} Z" fill="#ffc53d" stroke="#8a5a10" stroke-width=".5"/>`,
+    cap: `<path d="M${-w / 2 - .4} ${-h / 2 + 1} V${-h + w / 2} A${w / 2 + .4} ${w / 2 + .4} 0 0 1 ${w / 2 + .4} ${-h + w / 2} V${-h / 2 + 1} Z" fill="#e2483d" stroke="#7a1d16" stroke-width=".5"/><path d="M${-w / 4} ${-h + w / 2} V${-h / 2}" stroke="#fff" stroke-width=".8" opacity=".6" stroke-linecap="round"/>`
+  });
+
   const ART = {
+    /* Double cone blender: the vessel tumbles end over end on a horizontal shaft. */
     gran() {
-      const id = 'g' + (++uid);
-      let s = pad(-8, -8, 92, 72);
-      s += box(0, 0, 0, 76, 56, 30, STEEL);
-      s += plane('left', 0, 56, 30, `<g transform="translate(8,6)">${hmi(20, 13)}</g><g fill="#8291aa">${[0, 1, 2, 3].map(i => `<rect x="${40 + i * 6}" y="9" width="3.5" height="12" rx="1"/>`).join('')}</g>`);
-      s += plane('right', 76, 56, 30, `<rect x="8" y="8" width="16" height="14" rx="1.5" fill="#8291aa"/><circle cx="16" cy="15" r="4" fill="#5b6a86"/>`);
-      s += box(2, 20, 30, 10, 12, 58, STEEL2);                       // lid column
-      s += cyl(42, 28, 30, 20, 22, 'url(#mt-steel)', '#9aa8bf');       // bowl
-      s += plane('top', 42, 28, 52, `<circle r="17.5" fill="#26324b"/><circle r="15" fill="#2f3d5a"/>` +
-        `<g>${spin(1.1)}<path d="M0 -13 Q4 -6 1.4 0 L-1.4 0 Q-4 -6 0 -13Z" fill="#dfe7f2"/><path d="M0 -13 Q4 -6 1.4 0 L-1.4 0 Q-4 -6 0 -13Z" fill="#c5d0e0" transform="rotate(120)"/><path d="M0 -13 Q4 -6 1.4 0 L-1.4 0 Q-4 -6 0 -13Z" fill="#dfe7f2" transform="rotate(240)"/><circle r="3" fill="#eef3fa"/></g>` +
-        `<g opacity=".55">${spin(2.2)}<circle cx="9" cy="3" r="1.3" fill="#f6dc93"/><circle cx="-6" cy="8" r="1.1" fill="#f6dc93"/><circle cx="-4" cy="-9" r="1.2" fill="#f6dc93"/><circle cx="11" cy="-5" r="1" fill="#f6dc93"/></g>`);
-      s += box(2, 23, 84, 42, 6, 5, STEEL2);                          // arm
-      s += cyl(42, 28, 74, 19, 4, 'url(#mt-steel)', '#e6ecf5');       // raised lid
-      s += cyl(42, 28, 78, 6, 8, 'url(#mt-steel)', '#c5d0e0');        // motor
-      s += andon(72, 4, 30);
+      const cx = 38, cy = 28, cz = 50, R = 25, h1 = 4, H = 39, r2 = 6.5, N = 36, T = 5;
+      const frames = Array.from({ length: N + 1 }, (_, k) => {
+        const t = k / N * Math.PI * 2 + .15, ax = [0, Math.sin(t), Math.cos(t)], v = [0, Math.cos(t), -Math.sin(t)];
+        const pt = (h, r, a) => P(cx + r * Math.cos(a), cy + ax[1] * h + v[1] * r * Math.sin(a), cz + ax[2] * h + v[2] * r * Math.sin(a));
+        const mid = Math.atan2(v[1] + v[2], 1);                      // middle of the side facing the viewer
+        const ring = (h, r) => Array.from({ length: 24 }, (_, i) => pt(h, r, i / 24 * Math.PI * 2));
+        const arc = (h, r) => Array.from({ length: 13 }, (_, i) => pt(h, r, mid + (i / 12 - .5) * Math.PI));
+        const all = [].concat(ring(h1, R), ring(-h1, R), ring(H, r2), ring(-H, r2));
+        const hullPts = Array.from({ length: 48 }, (_, i) => {
+          const a = i / 48 * Math.PI * 2, c = Math.cos(a), d = Math.sin(a);
+          return all.reduce((m, q) => q[0] * c + q[1] * d > m[0] * c + m[1] * d ? q : m);
+        });
+        const face = ax[1] + ax[2];                                    // > 0: the +H end faces the viewer
+        const cap = sgn => { const c0 = pt(sgn * H, 0, 0); return ring(sgn * H, r2).map(q => face * sgn > 0 ? q : c0); };
+        const lit = Array.from({ length: 5 }, (_, i) => pt(h1, R, mid + (i / 4 * .22 - .3) * Math.PI)).concat(Array.from({ length: 5 }, (_, i) => pt(-h1, R, mid + (-i / 4 * .22 - .08) * Math.PI)));
+        return { hull: hullPts, band: arc(h1, R).concat(arc(-h1, R).reverse()), lit, a: cap(1), b: cap(-1) };
+      });
+      const str = a => 'M' + a.map(q => f(q[0]) + ' ' + f(q[1])).join('L') + 'Z';
+      const morph = (key, attrs) => `<path d="${str(frames[0][key])}" ${attrs}><animate attributeName="d" dur="${T}s" repeatCount="indefinite" values="${frames.map(o => str(o[key])).join(';')}"/></path>`;
+      let s = pad(-14, 0, 112, 58);
+      s += box(-8, 8, 0, 100, 40, 5, STEEL2);                                // base frame
+      s += box(-6, 20, 5, 9, 16, 53, STEEL);                                // rear stand
+      s += plane('right', 3, cy, cz, `<circle r="6" fill="#5b6a86"/>`);
+      s += `<path d="M${f(P(60, cy, cz)[0])} ${f(P(60, cy, cz)[1])} L${f(P(78, cy, cz)[0])} ${f(P(78, cy, cz)[1])}" stroke="#33435f" stroke-width="8"/><path d="M${f(P(60, cy, cz)[0])} ${f(P(60, cy, cz)[1])} L${f(P(78, cy, cz)[0])} ${f(P(78, cy, cz)[1])}" stroke="#97a6be" stroke-width="6.4"/>`;
+      s += `<g>` + morph('hull', 'fill="url(#mt-vessel)" stroke="#33435f" stroke-width="1" stroke-linejoin="round"') +
+        morph('band', 'fill="#f3f7fc" stroke="#6f7f9b" stroke-width=".9" stroke-linejoin="round"') +
+        morph('lit', 'fill="#fff" opacity=".9"') +
+        morph('a', 'fill="#ffb648" stroke="#8a5a10" stroke-width="1"') + morph('b', 'fill="#3d7fe0" stroke="#173a75" stroke-width="1"') + `</g>`;
+      s += box(76, 22, 5, 9, 12, 53, STEEL);                               // front stand with the drive
+      s += plane('right', 85, cy, cz, `<circle r="5.6" fill="#22325a" stroke="#5d6f92" stroke-width=".8"/><g>${spin(T)}<path d="M0 -5 V5 M-5 0 H5" stroke="#ffc53d" stroke-width="1.8"/></g>`);
+      s += plane('left', 76, 34, 34, `<g transform="translate(1,0) scale(.4)">${hmi(18, 24)}</g>`);
+      s += andon(80, 26, 58);
       return s;
     },
+    /* Rotary tablet press: punches ride round the turret, dip at the front to press, and tablets run down the chute. */
     tab() {
-      let s = pad(-8, -8, 78, 78);
-      s += box(0, 0, 0, 62, 62, 28, STEEL);
-      s += plane('left', 0, 62, 28, `<g transform="translate(6,6)">${hmi(18, 12)}</g><rect x="34" y="6" width="20" height="16" rx="1.5" fill="#8291aa"/>`);
-      s += plane('top', 31, 31, 28, `<circle r="25" fill="#7d8ba3"/><g>${spin(3.2)}<circle r="21" fill="#c5d0e0" stroke="#8291aa" stroke-width=".8"/>` +
-        Array.from({ length: 16 }, (_, i) => { const a = i / 16 * Math.PI * 2; return `<circle cx="${f(Math.cos(a) * 16.5)}" cy="${f(Math.sin(a) * 16.5)}" r="2.3" fill="#3a4760"/>`; }).join('') +
-        `<circle r="6" fill="#eef3fa"/><rect x="-1" y="-14" width="2" height="8" fill="#97a6be"/></g>`);
-      s += box(0, 0, 28, 62, 62, 26, GLASS);
-      s += box(0, 0, 54, 62, 62, 9, STEEL);
-      s += cyl(31, 31, 63, 10, 8, 'url(#mt-steel)', '#dfe7f2');
-      s += cyl(31, 31, 71, 13, 7, 'url(#mt-steel)', '#eef3fa');
-      s += box(62, 40, 12, 12, 8, 3, STEEL2);                         // chute
-      s += cyl(84, 46, 0, 9, 15, 'url(#mt-blue)', '#5b95ea');          // collection drum
-      const a = P(76, 44, 12), b = P(84, 46, 15);
-      s += `<g>${[0, 1, 2].map(i => `<ellipse cx="${f(a[0])}" cy="${f(a[1])}" rx="1.8" ry="1.1" fill="#fff"><animateTransform attributeName="transform" type="translate" values="0 0;${f(b[0] - a[0])} ${f(b[1] - a[1] - 2)}" dur="0.9s" begin="${i * 0.3}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;1;0" dur="0.9s" begin="${i * 0.3}s" repeatCount="indefinite"/></ellipse>`).join('')}</g>`;
-      s += andon(4, 4, 63);
+      const cx = 32, cy = 32, n = 12, T = .55;
+      // height of the upper punch by position: raised at the back, pressing at the front
+      const lift = i => 1 + 9 * (1 - Math.pow(Math.max(0, Math.cos((i / n) * Math.PI * 2)), 1.4));
+      let s = pad(-8, -8, 104, 80);
+      s += box(0, 0, 0, 64, 64, 24, STEEL);
+      s += plane('left', 0, 64, 24, `<g transform="translate(6,5)">${hmi(20, 13)}</g><rect x="34" y="5" width="24" height="14" rx="1.5" fill="#97a6be"/>`);
+      s += box(0, 0, 24, 5, 5, 54, STEEL2) + box(59, 0, 24, 5, 5, 54, STEEL2) + box(0, 59, 24, 5, 5, 54, STEEL2);
+      s += cyl(cx, cy, 24, 19, 9, 'url(#mt-steel)', '#8291aa');              // lower turret
+      s += cyl(cx, cy, 33, 27, 6, 'url(#mt-steel)', '#dfe7f2');              // die table
+      s += plane('top', cx, cy, 39, `<g>${spin(T * n)}${Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return `<circle cx="${f(Math.cos(a) * 22)}" cy="${f(Math.sin(a) * 22)}" r="3.3" fill="#26324b"/><circle cx="${f(Math.cos(a) * 22)}" cy="${f(Math.sin(a) * 22)}" r="2.2" fill="#fff"/>`; }).join('')}</g><circle r="15" fill="#aebbd0"/>`);
+      const punch = i => ({ parts: [{ z: [lift(i), lift(i + 1)],
+        svg: `<rect x="-2" y="-27" width="4" height="20" rx=".6" fill="#8fa0ba" stroke="#33435f" stroke-width=".6"/><rect x="-3" y="-8" width="6" height="7.5" rx="1" fill="#ffb648" stroke="#8a5a10" stroke-width=".6"/>` }] });
+      s += carousel(cx, cy, 39, 22, n, T, punch, false, 'back') + cyl(cx, cy, 39, 12, 30, 'url(#mt-steel)', '#c5d0e0') + carousel(cx, cy, 39, 22, n, T, punch, false, 'front');
+      s += cyl(cx, cy, 66, 27, 7, 'url(#mt-steel)', '#dfe7f2');              // upper cam
+      s += box(0, 0, 76, 64, 64, 8, STEEL);                                  // roof
+      s += plane('left', 0, 64, 84, `<rect x="5" y="2.4" width="54" height="3.2" rx="1.4" class="hmi"/>`);
+      s += cyl(cx, cy, 84, 7, 6, 'url(#mt-steel)', '#dfe7f2') + cyl(cx, cy, 90, 13, 8, 'url(#mt-steel)', '#f3e2c4'); // powder hopper
+      // tablets leave the die table, down the chute, into the drum
+      const c1 = P(58, 36, 36), c2 = P(80, 36, 17);
+      s += `<path d="M${f(c1[0])} ${f(c1[1])} L${f(c2[0])} ${f(c2[1])}" stroke="#5b6a86" stroke-width="9" stroke-linecap="round"/><path d="M${f(c1[0])} ${f(c1[1])} L${f(c2[0])} ${f(c2[1])}" stroke="#cbd6e6" stroke-width="6" stroke-linecap="round"/>`;
+      s += cyl(84, 38, 0, 11, 15, 'url(#mt-blue)', '#5b95ea') + plane('top', 84, 38, 15, `<circle r="8.6" fill="#1a3f7a"/>${[[-4, -2], [2, -4], [4, 2], [-1, 3], [-5, 4], [0, -1]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.5" fill="#fff" stroke="#97a6be" stroke-width=".5"/>`).join('')}`);
+      const e = P(84, 38, 15);
+      s += [0, 1, 2, 3].map(i => `<g transform="translate(${f(c1[0])} ${f(c1[1] - 1)})"><g><animateTransform attributeName="transform" type="translate" values="0 0;${f(c2[0] - c1[0])} ${f(c2[1] - c1[1])};${f(e[0] - c1[0])} ${f(e[1] - c1[1])}" keyTimes="0;.75;1" dur="1.1s" begin="${f(-i * .275 * 10) / 10}s" repeatCount="indefinite"/><ellipse rx="3.1" ry="2.1" fill="#fff" stroke="#7f8da6" stroke-width=".6"/></g></g>`).join('');
+      s += andon(60, 4, 84);
       return s;
     },
+    /* Coating pan, door open: the pan turns, tablets climb and roll back down, three guns spray them. */
     coat() {
-      let s = pad(-8, -8, 96, 74);
-      s += cyl(18, 16, 64, 6, 16, 'url(#mt-steel)', '#c5d0e0');      // exhaust duct
-      s += box(0, 0, 0, 80, 58, 64, STEEL);
-      s += box(40, 8, 64, 28, 20, 8, STEEL2);                         // air handler
-      s += plane('left', 0, 58, 64, `<g transform="translate(9,10)">${hmi(22, 15)}</g><g fill="#97a6be">${[0, 1, 2, 3, 4].map(i => `<rect x="44" y="${12 + i * 5}" width="22" height="2.4" rx="1"/>`).join('')}</g><rect x="9" y="34" width="22" height="22" rx="2" fill="#aebbd0"/>`);
-      s += plane('right', 80, 58, 64, `<g transform="translate(29,33)"><circle r="24" fill="#e6ecf5" stroke="#8291aa" stroke-width="1"/><circle r="20.5" fill="#152038"/>` +
-        `<g>${spin(5.5)}${Array.from({ length: 22 }, (_, i) => { const a = i / 22 * Math.PI * 2; return `<circle cx="${f(Math.cos(a) * 17.5)}" cy="${f(Math.sin(a) * 17.5)}" r="1" fill="#4b5d80"/>`; }).join('')}` +
-        `<path d="M-17 0 A17 17 0 0 1 17 0" stroke="#3a4b6e" stroke-width="1.2" fill="none"/></g>` +
-        `<g>${spin(5.5)}` + [[-8, 12], [-3, 14], [2, 14.5], [7, 13], [11, 10], [-12, 8], [-5, 10], [0, 11], [5, 10], [-9, 4], [9, 6]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.4" ry="1.5" fill="#f3e2c4"/>`).join('') + `</g>` +
-        `<ellipse cx="-6" cy="-8" rx="7" ry="4" fill="#fff" opacity=".10"/><circle r="20.5" fill="none" stroke="#5d6f92" stroke-width="1.4"/><rect x="21" y="-3" width="4" height="6" rx="1" fill="#8291aa"/></g>`);
-      s += andon(74, 4, 72);
+      const id = 'mc' + (++uid), rnd = i => { const v = Math.sin(i * 127.1) * 43758.5; return v - Math.floor(v); };
+      let s = pad(-8, -8, 108, 48);
+      s += cyl(20, 12, 90, 7, 12, 'url(#mt-steel)', '#5b6a86');               // exhaust duct
+      s += box(0, 0, 0, 92, 32, 90, STEEL);
+      s += box(48, 6, 90, 28, 18, 6, STEEL2);
+      // tablets fill a disc; only the part inside the bed shows
+      const tabs = [];
+      for (let k = 0, i = 0; k < 5; k++) { const r = 29 - k * 5.2, n = Math.floor(r * 1.08); for (let j = 0; j < n; j++, i++) { const a = (j + rnd(i) * .35) / n * Math.PI * 2; tabs.push(`<ellipse cx="${f(Math.cos(a) * r)}" cy="${f(Math.sin(a) * r)}" rx="2.9" ry="2.1" transform="rotate(${f(rnd(i + 90) * 180)} ${f(Math.cos(a) * r)} ${f(Math.sin(a) * r)})" fill="${['#ff9f8f', '#ffd9d1', '#ff8674'][i % 3]}" stroke="#a8483a" stroke-width=".4"/>`); } }
+      const roll = Array.from({ length: 12 }, (_, i) => `<ellipse cx="${-42 + i * 7}" cy="${i % 2 ? .6 : -.8}" rx="3.1" ry="2.2" fill="${i % 2 ? '#ffe9e4' : '#ff9f8f'}" stroke="#a8483a" stroke-width=".45"/>`).join('');
+      const gun = (x, y, i) => `<g transform="translate(${x} ${y})"><path d="M-1 3 L-8 17 H8 L1 3 Z" fill="#8fd3ff" opacity=".5"><animate attributeName="opacity" values=".25;.65;.25" dur=".5s" begin="${-i * .17}s" repeatCount="indefinite"/></path>` +
+        `<g stroke="#eaf7ff" stroke-width="1.3" stroke-dasharray="2.4 3" stroke-linecap="round">${[-5, 0, 5].map(d => `<path d="M${d * .15} 4 L${d} 17"><animate attributeName="stroke-dashoffset" from="5.4" to="0" dur=".28s" repeatCount="indefinite"/></path>`).join('')}</g>` +
+        `<rect x="-2.6" y="-4" width="5.2" height="7" rx="1" fill="#3d7fe0" stroke="#173a75" stroke-width=".6"/></g>`;
+      s += plane('left', 46, 32, 45, `<g transform="scale(1.24)"><defs><clipPath id="${id}p"><circle r="30"/></clipPath><clipPath id="${id}b"><path d="M-40 -6 Q-6 6 32 19 V40 H-40 Z"/></clipPath></defs>` +
+        `<circle r="35" fill="#8291aa"/><circle r="33.6" fill="#eef3fa" stroke="#5d6f92" stroke-width=".8"/><circle r="30" fill="#14203c"/>` +
+        `<g clip-path="url(#${id}p)"><g>${spin(7)}${Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2; return [27, 22].map(r => `<circle cx="${f(Math.cos(a) * r)}" cy="${f(Math.sin(a) * r)}" r="1.1" fill="#5f7399"/>`).join(''); }).join('')}${[0, 120, 240].map(a => `<path d="M0 -30 L4 -21 L-3 -23 Z" transform="rotate(${a})" fill="#97a6be"/>`).join('')}</g>` +
+        `<g clip-path="url(#${id}b)"><rect x="-32" y="-12" width="64" height="44" fill="#c4584a"/><g>${spin(7)}${tabs.join('')}</g></g>` +
+        `<g transform="translate(-4 6) rotate(19)"><g>${slide(14, 0, .8)}${roll}</g></g>` +
+        `<path d="M-30 -21 L26 -9" stroke="#c5d0e0" stroke-width="3" stroke-linecap="round"/>${gun(-14, -14, 0)}${gun(1, -11, 1)}${gun(16, -7.6, 2)}</g>` +
+        `<circle r="30" fill="none" stroke="#5d6f92" stroke-width="1.6"/><path d="M-22 -19 A29 29 0 0 1 -4 -28.6" stroke="#fff" stroke-width="2" opacity=".35" fill="none" stroke-linecap="round"/></g>`);
+      s += plane('right', 92, 32, 90, `<g transform="translate(7,10)">${hmi(18, 14)}</g><g fill="#7d8ba3">${[0, 1, 2, 3, 4].map(i => `<rect x="7" y="${52 + i * 6}" width="18" height="3" rx="1"/>`).join('')}</g>`);
+      s += andon(86, 5, 90);
       return s;
     },
+    /* Capsule filler: on the indexing table each capsule opens, takes powder, closes, and leaves by the chute. */
     caps() {
-      let s = pad(-8, -8, 104, 70);
-      s += box(0, 0, 0, 66, 54, 30, STEEL);
-      s += box(0, 0, 30, 66, 16, 32, STEEL2);                         // back column
-      s += cyl(20, 8, 62, 9, 10, 'url(#mt-steel)', '#dfe7f2');        // hopper
-      s += cyl(20, 8, 72, 12, 6, 'url(#mt-steel)', '#eef3fa');
-      s += plane('left', 0, 54, 30, `<g transform="translate(6,6)">${hmi(18, 12)}</g><rect x="34" y="7" width="24" height="14" rx="1.5" fill="#8291aa"/>`);
-      s += plane('top', 40, 34, 30, `<circle r="16" fill="#7d8ba3"/><g>${spin(4)}<circle r="13.5" fill="#d3dcea" stroke="#8291aa" stroke-width=".6"/>` +
-        Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<g transform="translate(${f(Math.cos(a) * 10)},${f(Math.sin(a) * 10)}) rotate(${f(a * 57.3)})"><rect x="-2.4" y="-1.2" width="2.4" height="2.4" rx="1.2" fill="#e6bd57"/><rect x="0" y="-1.2" width="2.4" height="2.4" rx="1.2" fill="#1f4f99"/></g>`; }).join('') +
-        `<circle r="3.5" fill="#eef3fa"/></g>`);
-      s += box(0, 0, 30, 66, 54, 22, GLASS);
-      s += box(66, 30, 12, 12, 8, 3, STEEL2);
-      s += cyl(88, 36, 0, 9, 15, 'url(#mt-blue)', '#5b95ea');
-      const a = P(80, 34, 12), b = P(88, 36, 15);
-      s += [0, 1, 2].map(i => `<g><animateTransform attributeName="transform" type="translate" values="0 0;${f(b[0] - a[0])} ${f(b[1] - a[1] - 2)}" dur="1s" begin="${i * 0.33}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;1;0" dur="1s" begin="${i * 0.33}s" repeatCount="indefinite"/><g transform="translate(${f(a[0])},${f(a[1])}) rotate(${30 + i * 40})"><rect x="-3" y="-1.3" width="3" height="2.6" rx="1.3" fill="#e6bd57"/><rect x="0" y="-1.3" width="3" height="2.6" rx="1.3" fill="#2a64bd"/></g></g>`).join('');
-      s += andon(62, 4, 62);
+      const cx = 36, cy = 38, n = 10, T = 1.5, c = capsuleArt(8, 15), Z = 33;
+      // gap between cap and body by position (0 = front): open on the left side, where the powder drops
+      const gap = i => [0, 5, 12, 13, 9, 2, 0, 0, 0, 0][((i % n) + n) % n];
+      const slot = (i, z) => { const a = i / n * Math.PI * 2 + Math.PI / 4; return P(cx + 24 * Math.cos(a), cy + 24 * Math.sin(a), z); };
+      let s = pad(-8, -8, 108, 86);
+      s += box(0, 0, 0, 72, 70, 26, STEEL);
+      s += plane('left', 0, 70, 26, `<g transform="translate(6,6)">${hmi(20, 13)}</g><rect x="36" y="6" width="28" height="15" rx="1.5" fill="#97a6be"/>`);
+      s += box(0, 0, 26, 72, 8, 46, NAVY);                                    // back panel
+      s += cyl(58, 14, 72, 9, 6, 'url(#mt-steel)', '#dfe7f2') + cyl(58, 14, 78, 13, 8, 'url(#mt-steel)', '#8a2a22'); // empty capsule hopper
+      s += cyl(cx, cy, 26, 32, 7, 'url(#mt-steel)', '#dfe7f2');               // indexing table
+      s += plane('top', cx, cy, Z, `<circle r="29.5" fill="none" stroke="#8291aa" stroke-width="1"/><circle r="16" fill="#aebbd0"/>`);
+      s += carousel(cx, cy, Z, 24, n, T, i => ({ svg: `<ellipse rx="5.6" ry="3.2" fill="#26324b"/>` }), true);
+      const caps = i => ({ svg: c.body, parts: [{ svg: c.cap, z: [gap(i), gap(i + 1)] }] });
+      s += carousel(cx, cy, Z, 24, n, T, caps, true, 'back') + cyl(cx, cy, Z, 9, 36, 'url(#mt-steel)', '#c5d0e0');
+      const front = carousel(cx, cy, Z, 24, n, T, caps, true, 'front');
+      // powder dosing over the open bodies
+      const q = slot(3, Z), top = slot(3, Z + 46);
+      s += `<path d="M${f(q[0])} ${f(top[1] + 12)} V${f(q[1] - 7)}" stroke="#fff3d6" stroke-width="3.4" stroke-dasharray="4 2.6"><animate attributeName="stroke-dashoffset" from="6.6" to="0" dur=".3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.48;.54;.94;1" dur="${T}s" repeatCount="indefinite"/></path>`;
+      const da = 3 / n * Math.PI * 2 + Math.PI / 4, dx = cx + 24 * Math.cos(da), dy = cy + 24 * Math.sin(da);
+      const h0 = P(cx, cy, Z + 34), h2 = P(dx, dy, Z + 41);
+      s += `<path d="M${f(h0[0])} ${f(h0[1])} L${f(h2[0])} ${f(h2[1])}" stroke="#33435f" stroke-width="6"/><path d="M${f(h0[0])} ${f(h0[1])} L${f(h2[0])} ${f(h2[1])}" stroke="#aebbd0" stroke-width="4.6"/>`;
+      s += cyl(dx, dy, Z + 32, 3.4, 6, '#97a6be', '#c5d0e0') + cyl(dx, dy, Z + 38, 10, 10, 'url(#mt-steel)', '#f3e2c4');
+      s += front + box(72, 34, 14, 14, 10, 3, STEEL2);
+      s += cyl(92, 40, 0, 11, 16, 'url(#mt-blue)', '#5b95ea');
+      const lie = `<rect x="-6" y="-2.8" width="7" height="5.6" rx="2.8" fill="#ffc53d" stroke="#8a5a10" stroke-width=".5"/><rect x="-.6" y="-3.1" width="6.8" height="6.2" rx="3.1" fill="#e2483d" stroke="#7a1d16" stroke-width=".5"/>`;
+      const e = P(92, 40, 16), a = P(70, 39, 27);
+      s += `<g transform="translate(${f(e[0])} ${f(e[1])})"><ellipse rx="11" ry="6.2" fill="#1a3f7a"/><g transform="translate(-4 -1) rotate(20) scale(.8)">${lie}</g><g transform="translate(4 -1) rotate(-30) scale(.8)">${lie}</g><g transform="translate(0 2.4) rotate(5) scale(.8)">${lie}</g></g>`;
+      s += [0, 1].map(i => `<g transform="translate(${f(a[0])} ${f(a[1])})"><g><animateTransform attributeName="transform" type="translate" values="0 0;${f((e[0] - a[0]) * .7)} ${f((e[1] - a[1]) * .45)};${f(e[0] - a[0])} ${f(e[1] - a[1])}" dur="${T}s" begin="${-i * T / 2}s" repeatCount="indefinite"/><g transform="rotate(${25 + i * 30})">${lie}</g></g></g>`).join('');
+      s += andon(68, 3, 72);
       return s;
     },
+    /* Blister line: film reel → forming → filling → sealing with foil → cutting → finished blisters.
+     * The web advances one pack, stops, and the stations press, as on the real machine. */
     blister() {
-      const id = 'mc' + (++uid);
-      let s = pad(-8, -8, 152, 50);
-      s += box(0, 0, 0, 136, 34, 22, STEEL);
-      s += plane('left', 0, 34, 22, `<g fill="#97a6be">${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${20 + i * 18}" y="7" width="12" height="9" rx="1.2"/>`).join('')}</g>`);
-      s += box(9, 15, 22, 3, 4, 20, STEEL2);                           // reel post
-      s += plane('left', 10.5, 17, 44, `<circle r="13" fill="#e6ecf5" stroke="#8291aa" stroke-width=".8"/><circle r="9.5" fill="#cfd8e6"/><g>${spin(3)}<rect x="-1" y="-9.5" width="2" height="19" fill="#97a6be"/><rect x="-9.5" y="-1" width="19" height="2" fill="#97a6be"/></g><circle r="2.5" fill="#5b6a86"/>`);
-      // moving PVC web with pockets
-      s += plane('top', 0, 0, 22, `<defs><clipPath id="${id}"><rect x="16" y="10" width="120" height="14"/></clipPath></defs>` +
-        `<rect x="16" y="10" width="120" height="14" fill="#cfe3f5"/><g clip-path="url(#${id})"><g>${slide(9, 0, 0.9)}` +
-        Array.from({ length: 16 }, (_, i) => `<rect x="${8 + i * 9}" y="12" width="5.5" height="4" rx="2" fill="#a9c7e6" stroke="#fff" stroke-width=".4"/><rect x="${8 + i * 9}" y="18" width="5.5" height="4" rx="2" fill="#a9c7e6" stroke="#fff" stroke-width=".4"/>`).join('') +
-        `</g></g>`);
-      s += box(24, 4, 22, 20, 26, 16, STEEL2);                         // forming
-      s += box(58, 4, 22, 24, 26, 20, STEEL);                          // sealing
-      s += plane('left', 58, 30, 42, `<g transform="translate(4,4)">${hmi(16, 11)}</g>`);
-      s += box(98, 4, 22, 20, 26, 14, STEEL2);                         // cutting
-      s += box(140, 6, 0, 16, 22, 12, STEEL2);                         // outfeed
-      s += plane('top', 140, 6, 12, `<g>${[0, 1, 2].map(i => `<rect x="${3 + i * 4}" y="${4 + i * 4}" width="9" height="12" rx="1" fill="#f3f6fb" stroke="#97a6be" stroke-width=".4"/>`).join('')}</g>`);
-      s += andon(130, 4, 22);
+      const id = 'mc' + (++uid), T = 2.2, PITCH = 20, TOP = 20;
+      const step = (dx, dy) => `<animateTransform attributeName="transform" type="translate" values="0 0;${f(dx)} ${f(dy)};${f(dx)} ${f(dy)}" keyTimes="0;.45;1" calcMode="spline" keySplines=".4 0 .2 1;0 0 1 1" dur="${T}s" repeatCount="indefinite"/>`;
+      const press = d => `<animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 ${d};0 ${d};0 0" keyTimes="0;.47;.6;.82;1" dur="${T}s" repeatCount="indefinite"/>`;
+      const turn = a => `<animateTransform attributeName="transform" type="rotate" values="0;${a};${a}" keyTimes="0;.45;1" calcMode="spline" keySplines=".4 0 .2 1;0 0 1 1" dur="${T}s" repeatCount="indefinite"/>`;
+      // one pack = 2 columns × 3 pockets
+      const pack = (x, kind) => {
+        let q = '';
+        for (let c = 0; c < 2; c++) for (let r = 0; r < 3; r++) {
+          const px = x + 2 + c * 8.6, py = 13 + r * 7;
+          if (kind === 'foil') q += `<rect x="${px}" y="${py}" width="7" height="4.6" rx="2.3" fill="#f7f9fc" stroke="#7f8da6" stroke-width=".7"/>`;
+          else {
+            q += `<rect x="${px}" y="${py}" width="7" height="4.6" rx="2.3" fill="#6fa9e6" stroke="#fff" stroke-width=".6"/>`;
+            if (kind === 'full') q += `<rect x="${px + .9}" y="${py + .8}" width="2.8" height="3" rx="1.4" fill="#ffc53d"/><rect x="${px + 3}" y="${py + .8}" width="3.1" height="3" rx="1.4" fill="#e2483d"/>`;
+          }
+        }
+        return q + `<path d="M${x} 10 V34" stroke="${kind === 'foil' ? '#8b99b1' : '#e8f3ff'}" stroke-width=".7" stroke-dasharray="1.6 1.2"/>`;
+      };
+      const web = (x0, x1, kind, fill) => {
+        const c = id + kind;
+        let q = `<clipPath id="${c}"><rect x="${x0}" y="10" width="${x1 - x0}" height="24"/></clipPath><rect x="${x0}" y="10" width="${x1 - x0}" height="24" fill="${fill}"/><g clip-path="url(#${c})"><g>${step(PITCH, 0)}`;
+        for (let x = Math.floor(x0 / PITCH) * PITCH - PITCH; x < x1; x += PITCH) q += pack(x, kind);
+        return q + '</g></g>';
+      };
+      // a roll of film lying across the web, seen from its front face
+      const reel = (x, z, r, side, face, spoke, a) => {
+        let q = '';
+        for (let y = 11; y <= 29; y += 3) q += plane('left', x, y, z, `<circle r="${r}" fill="${side}"/>`);
+        return q + plane('left', x, 31, z, `<circle r="${r}" fill="${face}" stroke="#5d6f92" stroke-width=".8"/><circle r="${r * .72}" fill="none" stroke="${spoke}" stroke-width=".8" opacity=".7"/>` +
+          `<g>${turn(a)}<path d="M0 ${-r * .9} V${r * .9} M${-r * .9} 0 H${r * .9}" stroke="${spoke}" stroke-width="2.2"/></g><circle r="${r * .26}" fill="#22325a"/>`);
+      };
+      const station = (x, w, h, c) => box(x, 7, TOP, 3, 3, h + 8, STEEL2) + box(x + w - 3, 7, TOP, 3, 3, h + 8, STEEL2) +
+        `<g>${press(h - 3)}${box(x, 8, TOP + h, w, 27, 5, c)}</g>`;
+
+      let s = pad(-10, -6, 152, 54);
+      s += box(0, 0, 0, 116, 40, TOP, STEEL);
+      s += plane('left', 0, 40, TOP, `<g transform="translate(6,4)">${hmi(18, 12)}</g><g fill="#97a6be">${[0, 1, 2].map(i => `<rect x="${32 + i * 27}" y="4" width="23" height="12" rx="1.2"/>`).join('')}</g><g fill="#5b6a86">${[0, 1, 2].map(i => `<rect x="${51 + i * 27}" y="8" width="1.6" height="4"/>`).join('')}</g>`);
+      s += box(20, 0, TOP, 92, 6, 30, NAVY);                             // back panel that carries the stations
+      s += plane('top', 0, 0, TOP, `<rect x="4" y="8" width="112" height="28" fill="#5b6a86"/>` +
+        web(8, 34, 'empty', '#b9dbfa') + web(34, 66, 'full', '#b9dbfa') + web(66, 114, 'foil', '#c9d2df'));
+      s += reel(10, TOP + 17, 15, '#8fc1f0', '#cfe6fb', '#3d7fe0', 90);   // forming film
+      s += station(28, 14, 11, { t: '#ffb648', l: '#e2912a', r: '#b96f16' }); // forming, heated
+      s += cyl(52, 14, TOP + 18, 6, 9, 'url(#mt-steel)', '#ffc53d');      // product hopper
+      const a = P(52, 22, TOP + 16), b = P(52, 22, TOP + 1);
+      s += [0, 1, 2].map(i => `<g><animateTransform attributeName="transform" type="translate" values="0 0;0 ${f(b[1] - a[1])}" dur=".7s" begin="${f(i * .23)}s" repeatCount="indefinite"/><rect x="${f(a[0] - 4 + i * 3)}" y="${f(a[1])}" width="2.4" height="4.4" rx="1.2" fill="${i % 2 ? '#e2483d' : '#ffc53d'}"/></g>`).join('');
+      s += station(66, 18, 11, { t: '#ff7a6b', l: '#d94c3f', r: '#a93329' }); // sealing, hot plate
+      s += reel(75, TOP + 40, 11, '#aeb9ca', '#eef2f7', '#7f8da6', 120);  // lidding foil
+      s += station(98, 12, 9, STEEL);                                    // cutting
+      // finished blisters leave on the outfeed belt
+      s += box(118, 6, 0, 24, 32, 11, BELT);
+      const d = P(PITCH + 4, 0, 0), o = P(0, 0, 0);
+      const card = x => box(x, 10, 11, 17, 24, 1.6, { t: '#dfe6ef', l: '#aebbd0', r: '#8291aa' }) +
+        plane('top', x, 0, 12.6, [0, 1].map(c => [0, 1, 2].map(r => `<rect x="${1.4 + c * 7.6}" y="${12.4 + r * 7}" width="6.6" height="4.8" rx="2.4" fill="#f7f9fc" stroke="#7f8da6" stroke-width=".7"/>`).join('')).join(''));
+      s += `<defs>${clipX(id + 'o', 117, 142, 4, 38, 11, 30)}</defs><g clip-path="url(#${id}o)"><g>${step(d[0] - o[0], d[1] - o[1])}${card(97)}${card(121)}</g></g>`;
+      s += andon(108, 3, TOP + 30);
+      return s;
+    },
+    /* Dispensing booth: material drops from the hopper into a drum on the floor scale. */
+    disp() {
+      let s = pad(-8, -8, 112, 70);
+      s += box(0, 0, 0, 80, 8, 66, STEEL);                                // back wall
+      s += plane('left', 0, 8, 66, `<g fill="#aebbd0">${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${6 + i * 12}" y="10" width="9" height="34" rx="1"/>`).join('')}</g>`);
+      s += cyl(16, 22, 0, 9, 22, 'url(#mt-blue)', '#5b95ea');             // raw material drums
+      s += cyl(12, 44, 0, 8, 16, 'url(#mt-blue)', '#5b95ea');
+      s += box(30, 14, 0, 36, 36, 5, { t: '#5b6a86', l: '#aebbd0', r: '#8291aa' }); // floor scale
+      s += plane('top', 30, 14, 5, `<rect x="2.5" y="2.5" width="31" height="31" fill="none" stroke="#e6bd57" stroke-width="1.2"/>`);
+      s += cyl(48, 32, 5, 12.5, 20, 'url(#mt-steel)', '#26324b');         // drum being filled
+      s += plane('top', 48, 32, 24, `<ellipse rx="10.5" ry="10.5" fill="#f3e2c4"><animate attributeName="rx" values="4;10.5;10.5" keyTimes="0;.85;1" dur="5s" repeatCount="indefinite"/><animate attributeName="ry" values="4;10.5;10.5" keyTimes="0;.85;1" dur="5s" repeatCount="indefinite"/></ellipse>`);
+      s += box(0, 0, 66, 80, 20, 9, STEEL);                                // laminar flow hood
+      s += plane('left', 0, 20, 75, `<rect x="5" y="2.6" width="70" height="3.6" rx="1.4" class="hmi"/>`);
+      const a = P(48, 32, 50), b = P(48, 32, 26);
+      s += `<path d="M${f(a[0])} ${f(a[1])} V${f(b[1])}" stroke="#f6e7cc" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 3.5"><animate attributeName="stroke-dashoffset" from="8.5" to="0" dur=".45s" repeatCount="indefinite"/></path>`;
+      s += cyl(48, 32, 49, 4, 5, '#97a6be', '#c5d0e0');                    // spout
+      s += cyl(48, 32, 54, 11, 9, 'url(#mt-steel)', '#eef3fa');            // hopper
+      s += box(86, 34, 0, 4, 4, 30, STEEL2);                               // weight display on a post
+      s += plane('left', 75, 38, 46, `<rect width="26" height="17" rx="2" fill="#0d1d3d" stroke="#aebbd0" stroke-width="1"/><rect class="hmi" x="2.4" y="2.4" width="21.2" height="7.2" rx="1"/><rect x="2.4" y="11.6" width="21.2" height="2.8" rx="1.4" fill="#2a3a5e"/><rect x="2.4" y="11.6" width="16" height="2.8" rx="1.4" fill="#ffc53d"><animate attributeName="width" values="2;21.2;21.2" keyTimes="0;.85;1" dur="5s" repeatCount="indefinite"/></rect>`);
+      s += andon(74, 6, 75);
       return s;
     },
     campak() {
@@ -191,20 +326,7 @@
       s += andon(58, -14, 76);
       return s;
     },
-    leepack() {
-      let s = pad(-8, -8, 88, 80);
-      s += box(0, 0, 0, 72, 64, 28, STEEL);
-      s += plane('left', 0, 64, 28, `<g transform="translate(6,6)">${hmi(18, 12)}</g><rect x="36" y="7" width="26" height="14" rx="1.5" fill="#8291aa"/>`);
-      s += plane('top', 38, 32, 28, `<circle r="27" fill="#7d8ba3"/><g>${spin(6)}<circle r="24.5" fill="#d3dcea" stroke="#8291aa" stroke-width=".6"/>` +
-        Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2, x = f(Math.cos(a) * 19), y = f(Math.sin(a) * 19); return `<circle cx="${x}" cy="${y}" r="4.4" fill="#c07325" stroke="#7a4512" stroke-width=".5"/><circle cx="${x}" cy="${y}" r="2.6" fill="#fff"/>`; }).join('') +
-        `</g>`);
-      s += cyl(38, 32, 28, 6, 36, 'url(#mt-steel)', '#dfe7f2');
-      s += box(30, 6, 60, 16, 30, 6, STEEL2);
-      s += cyl(38, 32, 66, 12, 12, 'url(#mt-steel)', '#eef3fa');
-      s += cyl(38, 13, 50, 2.2, 10, '#97a6be', '#c5d0e0');
-      s += andon(66, 4, 28);
-      return s;
-    },
+    leepack() { return ART.campak(); },                               // shown the same as CAMPAK
     carton() {
       const id = 'mc' + (++uid);
       let s = pad(-8, -24, 162, 54);
@@ -246,6 +368,7 @@
     <linearGradient id="mt-steel" x1="0" x2="1"><stop offset="0" stop-color="#aebbd0"/><stop offset=".35" stop-color="#f3f6fb"/><stop offset=".7" stop-color="#c5d0e0"/><stop offset="1" stop-color="#8291aa"/></linearGradient>
     <linearGradient id="mt-blue" x1="0" x2="1"><stop offset="0" stop-color="#1f4f99"/><stop offset=".4" stop-color="#3d7fe0"/><stop offset="1" stop-color="#1a3f7a"/></linearGradient>
     <linearGradient id="mt-amber" x1="0" x2="1"><stop offset="0" stop-color="#7a4512"/><stop offset=".4" stop-color="#d98a34"/><stop offset="1" stop-color="#6b3c10"/></linearGradient>
+    <linearGradient id="mt-vessel" x1="0" y1="0" x2="1" y2=".35"><stop offset="0" stop-color="#8fa0ba"/><stop offset=".3" stop-color="#e4ebf5"/><stop offset=".65" stop-color="#aebbd0"/><stop offset="1" stop-color="#6b7b98"/></linearGradient>
     <radialGradient id="mt-glow-g"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="#3ddc84" stop-opacity=".7"/><stop offset="1" stop-color="#3ddc84" stop-opacity="0"/></radialGradient>
     <radialGradient id="mt-glow-a"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="#ffb648" stop-opacity=".7"/><stop offset="1" stop-color="#ffb648" stop-opacity="0"/></radialGradient>
     <radialGradient id="mt-glow-r"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="#ff5c5c" stop-opacity=".7"/><stop offset="1" stop-color="#ff5c5c" stop-opacity="0"/></radialGradient>
